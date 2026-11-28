@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% load site_tags %}
+{% block title %}Earnings and payouts · Artisan Market{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% asset 'css/payout-earnings.css' %}">{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><span class="eyebrow">Artisan workspace</span><h1>Earnings and payouts</h1><p>See what you earned from each booking and what was transferred to your bank.</p></div>
+  <a class="button button-secondary" href="{% url 'payout-account' %}">Manage payout account</a>
+</section>
+{% include 'payments/_earnings_panel.html' %}
+{% endblock %}

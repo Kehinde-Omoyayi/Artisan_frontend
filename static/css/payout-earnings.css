@@ -1,0 +1,15 @@
+.payout-earnings-panel { margin-block: 1.25rem; }
+.payout-earnings-panel header p { max-width: 68ch; }
+.payout-balance-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10.25rem),1fr)); margin: 1.3rem 0 1.7rem; gap: .8rem; }
+.payout-balance-grid > div { padding: .85rem 1rem; border: 1px solid var(--line, #dedcd5); border-radius: .75rem; }
+.payout-balance-grid dt { font-size: .85rem; }
+.payout-balance-grid dd { font-size: 1.23rem; font-weight: 700; margin: .25rem 0 0; font-variant-numeric: tabular-nums; }
+.payout-history-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,25rem),1fr)); gap: 1.5rem; margin-bottom: 1rem; }
+.payout-history-grid > section { min-width: 0; }
+.payout-history-list { list-style: none; padding: 0; margin: .65rem 0; }
+.payout-history-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .4rem .85rem; padding: .75rem 0; border-bottom: 1px solid var(--line,#dedcd5); }
+.payout-history-list small, .payout-history-list .status-pill { display: block; margin-top: .25rem; }
+.payout-history-list div:nth-child(2) { text-align: end; }
+.payout-history-list a, .payout-history-list strong, .payout-history-ref { overflow-wrap: anywhere; }
+.payout-history-ref { grid-column: 1 / -1; }
+.payout-pagination { display: flex; flex-wrap: wrap; gap: .9rem; margin: 1rem 0; }

@@ -1,0 +1,12 @@
+{% if state == 'ACCUMULATING' %}<span class="status-pill warn">Accumulating</span>
+{% elif state == 'ALLOCATED' or state == 'READY' %}<span class="status-pill warn">Allocated · not sent</span>
+{% elif state == 'SUBMITTING' %}<span class="status-pill warn">Submitting · awaiting confirmation</span>
+{% elif state == 'SUBMITTED' %}<span class="status-pill warn">Submitted</span>
+{% elif state == 'PROCESSING' %}<span class="status-pill warn">Processing</span>
+{% elif state == 'UNKNOWN' %}<span class="status-pill warn">Checking transfer outcome</span>
+{% elif state == 'PAID' or state == 'SUCCESSFUL' %}<span class="status-pill ok">Paid</span>
+{% elif state == 'FAILED' %}<span class="status-pill bad">Failed · requires review</span>
+{% elif state == 'REFUNDED' %}<span class="status-pill">Refunded by support</span>
+{% elif state == 'CANCELLED' %}<span class="status-pill">Not sent · batch cancelled</span>
+{% elif state == 'RECONCILIATION_REQUIRED' %}<span class="status-pill warn">Historical transfer · reconcile before action</span>
+{% else %}<span class="status-pill warn">On hold · not eligible</span>{% endif %}
