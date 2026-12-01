@@ -4149,6 +4149,54 @@ def conversation_detail(request, conversation_id):
                 return redirect(
                     "conversation-detail", conversation_id=conversation_id
                 )
+
+            if action == "start_new_service":
+                try:
+                    _, new_room, _ = client.post(
+                        "/conversations/start/",
+                        {
+                            "new_service_from_conversation": str(
+                                conversation_id
+                            )
+                        },
+                        idempotency_key=key,
+                    )
+
+                except APIError as exc:
+                    handle_api_error(request, exc)
+                    return redirect(
+                        "conversation-detail",
+                        conversation_id=conversation_id,
+                    )
+
+                new_conversation_id = (
+                    new_room.get("id")
+                    if isinstance(new_room, dict)
+                    else None
+                )
+
+                if not new_conversation_id:
+                    messages.error(
+                        request,
+                        "The new service request could not be created. "
+                        "Your previous conversation remains available.",
+                    )
+                    return redirect(
+                        "conversation-detail",
+                        conversation_id=conversation_id,
+                    )
+
+                messages.success(
+                    request,
+                    "Your new service request is ready. "
+                    "You can now discuss the work with the artisan.",
+                )
+
+                return redirect(
+                    "conversation-detail",
+                    conversation_id=new_conversation_id,
+                )
+
             if action == "message":
                 body = request.POST.get("body", "").strip()
                 files = [

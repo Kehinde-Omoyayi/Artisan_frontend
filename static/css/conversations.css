@@ -2202,3 +2202,77 @@ body.conversation-shell-body .response-stack .response-panel__dismiss { width: 2
 }
 .chat-reoffer-hint { margin: 0 0 8px; padding: 8px 11px; font-size: 12px; line-height: 1.5; color: #6b4a2b; background: #fdf3e7; border: 1px solid #eac9a0; border-radius: 10px; }
 .chat-reoffer-hint strong { font-weight: 700; }
+
+.chat-action-large {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 15px 24px;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.chat-completion-action {
+  width: 100%;
+}
+
+.chat-completion-action > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chat-completion-action > summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-completion-action[open] > summary {
+  margin-bottom: 14px;
+}
+
+.workflow-actions > form,
+.workflow-actions > details {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.chat-tools-primary-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.chat-tools-primary-actions form,
+.chat-completion-action {
+  width: 100%;
+}
+
+.chat-tools-primary-actions .chat-action-large {
+  width: 100%;
+  min-height: 58px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.chat-completion-action > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chat-completion-action > summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-completion-action[open] > summary {
+  margin-bottom: 12px;
+}
