@@ -277,74 +277,148 @@ class StaffPasswordChangeForm(ResetForm):
         self.order_fields(["current_password", "new_password", "confirm_password"])
 
 
+
 class StaffSecurityQuestionUpdateForm(StaffRecoveryVerifyForm):
     email = None
     otp = None
+
     current_password = forms.CharField(
-        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
-    )
-    current_question_1 = forms.ChoiceField(
-        choices=[], widget=forms.HiddenInput(), required=False
-    )
-    current_answer_1 = forms.CharField(
-        min_length=3, max_length=160, required=False, label="Current answer 1"
-    )
-    current_question_2 = forms.ChoiceField(
-        choices=[], widget=forms.HiddenInput(), required=False
-    )
-    current_answer_2 = forms.CharField(
-        min_length=3, max_length=160, required=False, label="Current answer 2"
-    )
-    current_question_3 = forms.ChoiceField(
-        choices=[], widget=forms.HiddenInput(), required=False
-    )
-    current_answer_3 = forms.CharField(
-        min_length=3, max_length=160, required=False, label="Current answer 3"
+        widget=forms.PasswordInput(
+            attrs={"autocomplete": "current-password"}
+        )
     )
 
-    def __init__(self, *args, question_choices=(), registered_questions=None, **kwargs):
-        super().__init__(*args, question_choices=question_choices, **kwargs)
+    current_question_1 = forms.ChoiceField(
+        choices=[],
+        widget=forms.HiddenInput(),
+        required=False,
+    )
+    current_answer_1 = forms.CharField(
+        min_length=3,
+        max_length=160,
+        required=False,
+        label="Current answer 1",
+    )
+
+    current_question_2 = forms.ChoiceField(
+        choices=[],
+        widget=forms.HiddenInput(),
+        required=False,
+    )
+    current_answer_2 = forms.CharField(
+        min_length=3,
+        max_length=160,
+        required=False,
+        label="Current answer 2",
+    )
+
+    current_question_3 = forms.ChoiceField(
+        choices=[],
+        widget=forms.HiddenInput(),
+        required=False,
+    )
+    current_answer_3 = forms.CharField(
+        min_length=3,
+        max_length=160,
+        required=False,
+        label="Current answer 3",
+    )
+
+    def __init__(
+        self,
+        *args,
+        question_choices=(),
+        registered_questions=None,
+        **kwargs,
+    ):
+        super().__init__(
+            *args,
+            question_choices=question_choices,
+            **kwargs,
+        )
+
         self.fields.pop("email", None)
         self.fields.pop("otp", None)
+
         prompt_labels = dict(question_choices)
-        for index, question_id in enumerate(registered_questions or (), start=1):
-            field = self.fields[f"current_question_{index}"]
-            field.choices = list(question_choices)
-            self.initial.setdefault(field.name, question_id)
-            self.fields[f"current_answer_{index}"].label = (
-                f"Current answer · {prompt_labels.get(question_id, 'registered question')}"
+        registered_questions = list(
+            registered_questions or ()
+        )
+
+        for index, question_id in enumerate(
+            registered_questions,
+            start=1,
+        ):
+            field_name = f"current_question_{index}"
+
+            self.fields[field_name].choices = list(
+                question_choices
             )
+
+            self.initial.setdefault(
+                field_name,
+                question_id,
+            )
+
+            self.fields[
+                f"current_answer_{index}"
+            ].label = (
+                f"Current answer · "
+                f"{prompt_labels.get(question_id, 'registered question')}"
+            )
+
         if not registered_questions:
             for index in range(1, 4):
-                self.fields.pop(f"current_question_{index}")
-                self.fields.pop(f"current_answer_{index}")
+                self.fields.pop(
+                    f"current_question_{index}",
+                    None,
+                )
+                self.fields.pop(
+                    f"current_answer_{index}",
+                    None,
+                )
+
         field_order = ["current_password"]
+
         if registered_questions:
             for index in range(1, 4):
-                field_order.extend(
-                    [f"current_question_{index}", f"current_answer_{index}"]
-                )
+                field_order.extend([
+                    f"current_question_{index}",
+                    f"current_answer_{index}",
+                ])
+
         for index in range(1, 4):
-            field_order.extend([f"question_{index}", f"answer_{index}"])
+            field_order.extend([
+                f"question_{index}",
+                f"answer_{index}",
+            ])
+
         self.order_fields(field_order)
 
     def clean(self):
         cleaned = super().clean()
+
         if "current_question_1" in self.fields:
             current_ids = [
-                cleaned.get(f"current_question_{index}") for index in range(1, 4)
+                cleaned.get(f"current_question_{index}")
+                for index in range(1, 4)
             ]
+
             current_answers = [
-                cleaned.get(f"current_answer_{index}") for index in range(1, 4)
+                cleaned.get(f"current_answer_{index}")
+                for index in range(1, 4)
             ]
+
             if (
                 not all(current_ids)
                 or len(set(current_ids)) != 3
                 or not all(current_answers)
             ):
                 raise forms.ValidationError(
-                    "Enter all three current answers before replacing security questions."
+                    "Enter all three current answers before "
+                    "replacing security questions."
                 )
+
         return cleaned
 
 
