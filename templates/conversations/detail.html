@@ -153,15 +153,6 @@
       {% elif conversation.payment and conversation.payment.status == 'PAYMENT_PENDING' %}
         <section class="journey-status waiting" role="status" data-artisan-reveal data-timeline-card data-timeline-kind="journey" data-sort-key="{{ entry.sort_key }}">
           <div><strong>{% if conversation.viewer_role == 'artisan' %}Waiting for customer payment{% else %}Secure payment is the next step{% endif %}</strong><span>₦{{ conversation.payment.total_amount }} {% if conversation.viewer_role == 'artisan' %}is awaiting payment through the marketplace escrow.{% else %}is ready to pay into escrow securely.{% endif %}</span></div>
-          {% comment %}One route to the money at a time. While a transfer
-          account is open, the card fallback is gone too -- the view refuses it
-          and the API will not mint a second link.{% endcomment %}
-          {% if 'PAY' in conversation.available_actions and not bank_transfer.live and bank_transfer.status != 'CREATING' and bank_transfer.status != 'OUTCOME_UNKNOWN' %}
-          <form method="post">
-            {% csrf_token %}<input type="hidden" name="action" value="pay">
-            <button class="button button-primary button-small" type="submit" data-artisan-action>Pay securely · card or bank transfer</button>
-          </form>
-          {% endif %}
         </section>
       {% elif conversation.state == 'COMPLETED' %}
         <section class="journey-status active" role="status" data-artisan-reveal data-timeline-card data-timeline-kind="journey" data-sort-key="{{ entry.sort_key }}">

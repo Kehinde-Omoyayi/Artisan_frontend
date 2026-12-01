@@ -6519,8 +6519,6 @@ def _booking_action(
             if isinstance(payment_info, dict) and payment_info.get("message"):
                 notices.append(payment_info["message"])
             payout_states = payload.get("payout_states") if isinstance(payload, dict) else None
-            if isinstance(payout_states, list) and any(isinstance(p, dict) and p.get("status") == "ACCUMULATING" for p in payout_states):
-                notices.append("The service is complete. Eligible artisan earnings are retained until they can be paid together.")
             messages.success(
                 request,
                 payload_message(payload) or "Booking updated.",
