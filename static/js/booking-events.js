@@ -320,66 +320,61 @@
      completely, and only something actually happening -- the tab looked at
      again, the window focused, a tap or a key in the page -- starts it once
      more. A page nobody is touching and nothing is arriving makes no calls. */
-  var POLL_MS = 8000;
+    var POLL_MS = 8000;
   var POLL_MAX_MS = 60000;
-  var QUIET_ROUNDS_BEFORE_SLEEP = 5;
   var pollTimer = null;
   var quietRounds = 0;
-  var asleep = false;
 
   function schedule(waitMs) {
     window.clearTimeout(pollTimer);
-    if (asleep) return;
-    pollTimer = window.setTimeout(tick, typeof waitMs === 'number' ? waitMs : nextDelay());
+    pollTimer = window.setTimeout(
+      tick,
+      typeof waitMs === 'number' ? waitMs : nextDelay()
+    );
   }
 
   function nextDelay() {
-    return Math.min(POLL_MAX_MS, POLL_MS * Math.pow(1.7, quietRounds));
+    return Math.min(
+      POLL_MAX_MS,
+      POLL_MS * Math.pow(1.7, quietRounds)
+    );
   }
 
   function refresh() {
     window.clearTimeout(pollTimer);
-    return load().then(function () {
-      /* Anything new reset the quiet count, because something is happening in
-         this conversation and it is worth watching closely again. */
-      schedule();
-    }, schedule);
+
+    return load().then(
+      function () {
+        schedule();
+      },
+      function () {
+        schedule();
+      }
+    );
   }
 
   function tick() {
     if (document.visibilityState === 'hidden') {
-      /* A background tab asks again later; it never burns requests. */
       schedule(POLL_MAX_MS);
       return;
     }
+
     quietRounds += 1;
-    if (quietRounds > QUIET_ROUNDS_BEFORE_SLEEP) {
-      asleep = true;   /* stop until someone does something */
-      return;
-    }
     refresh();
   }
 
-  /* Something real happened: look now, and keep looking for a while. */
   function wake() {
     if (document.visibilityState === 'hidden') return;
+
     quietRounds = 0;
-    asleep = false;
     refresh();
   }
 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') wake();
   });
-  window.addEventListener('focus', function () {
-    if (!modalOpen) wake();
-  });
-  ['pointerdown', 'keydown', 'touchstart'].forEach(function (eventName) {
-    document.addEventListener(eventName, function () {
-      if (!asleep) return;      /* already watching: no extra call */
-      wake();
-    }, { passive: true });
-  });
+
+  window.addEventListener('focus', wake);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', refresh);

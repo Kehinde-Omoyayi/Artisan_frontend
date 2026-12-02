@@ -10,13 +10,33 @@
         {% for item in income_summary.bookings %}
           <li>
             <div>
-              <a href="{% url 'booking-detail' pk=item.booking_id %}">Booking {{ item.booking_reference|slice:':8' }}</a>
+              <a href="{% url 'booking-detail' pk=item.booking_id %}">
+                {% if item.earning_type == 'ADD_ON' %}
+                  Add-on for booking {{ item.booking_reference|slice:':8' }}
+                {% else %}
+                  Booking {{ item.booking_reference|slice:':8' }}
+                {% endif %}
+              </a>
+
+              <small>
+                <a href="{% url 'payment-detail' payment_id=item.payment_id %}">
+                  {{ item.payment_reference }}
+                </a>
+                · {{ item.created_at|slice:':10' }}
+              </small>
+
+              {% if item.addon_order_id %}
+                <small>Separate add-on payment · Order {{ item.addon_order_id|slice:':8' }}</small>
+              {% endif %}
+
               <small><a href="{% url 'payment-detail' payment_id=item.payment_id %}">{{ item.payment_reference }}</a> · {{ item.created_at|slice:':10' }}</small>
               <small>Service {{ item.service_amount_kobo|ngn_kobo }} · Commission {{ item.commission_rate_percent|floatformat:2 }}% · {{ item.commission_kobo|ngn_kobo }}</small>
               <small>Artisan net entitlement {{ item.artisan_net_kobo|ngn_kobo }}</small>
             </div>
             <div>
               {% if item.payout_status == 'PAYMENT_PENDING' %}<span class="status-pill warn">Payment pending</span>
+              {% elif item.payout_status == 'AWAITING_ADDON_APPROVAL' %}
+                <span class="status-pill warn">Awaiting add-on approval</span>
               {% elif item.payout_status == 'AWAITING_SERVICE_COMPLETION' %}<span class="status-pill warn">Payment in escrow · awaiting service completion</span>
               {% elif item.payout_status == 'AWAITING_CUSTOMER_CONFIRMATION' %}<span class="status-pill warn">Awaiting customer completion confirmation</span>
               {% elif item.payout_status == 'AWAITING_ARTISAN_REVIEW' %}<span class="status-pill warn">Awaiting mandatory artisan review</span>

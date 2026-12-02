@@ -4752,7 +4752,17 @@ def conversation_detail(request, conversation_id):
                         or "Customer requested cancellation.",
                         "reason_code": request.POST.get("reason_code", "OTHER"),
                     }
+
                 client.post(booking_path, payload, idempotency_key=key)
+                if action == "confirm_completion":
+                    messages.success(
+                        request,
+                        "Service completion confirmed. Please submit your artisan review to finalize the service.",
+                    )
+                    return redirect(
+                        f"{reverse('review-create')}?booking={booking_id}"
+                    )
+
                 messages.success(request, "The booking has been updated.")
             elif action == "dispute":
                 reason = (
