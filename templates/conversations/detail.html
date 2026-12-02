@@ -141,6 +141,35 @@
           </details>
           {% endif %}
         </section>
+          {% elif entry.kind == 'offer_history' %}
+          {% with historical_offer=entry.item %}
+        <section class="workflow-card offer-card archived-offer-card" data-artisan-reveal data-timeline-card data-timeline-kind="offer_history" data-sort-key="{{ entry.sort_key }}">
+          <div class="workflow-card-head">
+            <div><span class="eyebrow">PREVIOUS OFFER · VERSION {{ historical_offer.version }}</span><h2>₦{{ historical_offer.total_amount }}</h2></div>
+            <span class="status-pill {{ historical_offer.status|status_class }}">{{ historical_offer.status|title|cut:'_' }}</span>
+          </div>
+          {% if historical_offer.summary %}<p class="workflow-scope">{{ historical_offer.summary }}</p>{% endif %}
+          <dl class="offer-facts">
+            <dt>Scheduled start</dt><dd>{{ historical_offer.scheduled_start|human_datetime }}</dd>
+            <dt>Scheduled end</dt><dd>{{ historical_offer.scheduled_end|human_datetime }}</dd>
+            <dt>Labour</dt><dd>₦{{ historical_offer.labour_amount }}</dd>
+            <dt>Materials</dt><dd>₦{{ historical_offer.materials_amount }}</dd>
+            <dt>Transport</dt><dd>₦{{ historical_offer.transport_amount }}</dd>
+            <dt>Additional charges</dt><dd>₦{{ historical_offer.additional_amount }}{% if historical_offer.additional_charge_details %} · {{ historical_offer.additional_charge_details }}{% endif %}</dd>
+          </dl>
+          {% if historical_offer.materials %}
+          <div class="materials-table-scroll"><table class="materials-table materials-table-readonly"><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Line total</th></tr></thead><tbody>{% for item in historical_offer.materials %}<tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>₦{{ item.unit_price }}</td><td>₦{{ item.line_total }}</td></tr>{% endfor %}</tbody></table></div>
+          {% endif %}
+          {% if historical_offer.withdrawal_reason %}<p class="addon-parent-note">Withdrawal reason: {{ historical_offer.withdrawal_reason }}</p>{% endif %}
+          {% if historical_offer.revisions %}
+          <details class="addon-history"><summary>Offer audit history · {{ historical_offer.revisions|length }} entries</summary><ol>
+            {% for revision in historical_offer.revisions %}
+            <li><div><strong>{{ revision.action|title }} · version {{ revision.version }}</strong><span>{{ revision.actor_name }} · {{ revision.created_at }}</span></div>{% if revision.reason %}<p>{{ revision.reason }}</p>{% endif %}{% if revision.snapshot.total_amount %}<small>Previous total: ₦{{ revision.snapshot.total_amount }}</small>{% endif %}</li>
+            {% endfor %}
+          </ol></details>
+          {% endif %}
+        </section>
+          {% endwith %}
           {% elif entry.kind == 'journey' %}
       {% if conversation.state == 'ACTIVE' and conversation.payment %}
         <section class="journey-status active" role="status" data-artisan-reveal data-timeline-card data-timeline-kind="journey" data-sort-key="{{ entry.sort_key }}">
@@ -175,6 +204,13 @@
           <div class="workflow-card-head"><div><span class="eyebrow">SERVICE BOOKING</span><h2>{{ conversation.booking.status|title|cut:'_' }}</h2></div><span class="status-pill {{ conversation.booking.status|status_class }}">{{ conversation.booking.status|title|cut:'_' }}</span></div>
           <p class="booking-reference">Booking with <strong>{% if conversation.viewer_role == 'customer' %}{{ conversation.booking.artisan_name|default:'your artisan' }}{% else %}{{ conversation.booking.customer_name|default:'your customer' }}{% endif %}</strong></p>
           <div class="money-grid"><div><span>Agreed price</span><strong>{{ conversation.booking.price_agreed|ngn }}</strong></div><div><span>Start</span><strong><time class="workflow-local-time" datetime="{{ conversation.booking.scheduled_start }}" data-utc-time="{{ conversation.booking.scheduled_start }}">{{ conversation.booking.scheduled_start }}</time></strong></div><div><span>End</span><strong><time class="workflow-local-time" datetime="{{ conversation.booking.scheduled_end }}" data-utc-time="{{ conversation.booking.scheduled_end }}">{{ conversation.booking.scheduled_end }}</time></strong></div></div>
+          {% if conversation.booking.review %}
+          <section class="booking-review-summary" aria-label="Submitted artisan review">
+            <strong>Customer review · {{ conversation.booking.review.rating }}/5</strong>
+            {% if conversation.booking.review.comment %}<p>{{ conversation.booking.review.comment }}</p>{% else %}<p>No written comment was added.</p>{% endif %}
+            <small>Submitted · <time class="workflow-local-time" datetime="{{ conversation.booking.review.created_at }}" data-utc-time="{{ conversation.booking.review.created_at }}">{{ conversation.booking.review.created_at }}</time></small>
+          </section>
+          {% endif %}
           {% if conversation.payment and role == 'artisan' %}<div class="escrow-strip"><div><strong>Escrow · {{ conversation.payment.status|title|cut:'_' }}</strong>{% if conversation.payment.verified_at %}<small>Provider verified · <time class="workflow-local-time" datetime="{{ conversation.payment.verified_at }}" data-utc-time="{{ conversation.payment.verified_at }}">{{ conversation.payment.verified_at }}</time></small>{% elif conversation.payment.status == 'PAYMENT_PENDING' %}<small>Awaiting trusted provider confirmation</small>{% endif %}</div><span>₦{{ conversation.payment.total_amount }}</span></div>{% endif %}
           <div class="workflow-actions">
 
@@ -310,6 +346,9 @@
 
             {% if addon.payment %}
               <a class="workflow-text-link" href="{% url 'payment-detail' payment_id=addon.payment.id %}">Payment details</a>
+              {% if addon.payment.payout %}
+              <p class="addon-parent-note">Artisan payout · {{ addon.payment.payout.payout_status|title|cut:'_' }}{% if addon.payment.payout.transfer_reference %} · {{ addon.payment.payout.transfer_reference }}{% endif %}</p>
+              {% endif %}
             {% endif %}
           </div>
           {% elif addon.status == 'DECLINED' %}
@@ -343,6 +382,9 @@
           <section class="workflow-card payment-card" role="status">
             <div class="workflow-card-head"><div><span class="eyebrow">{% if conversation.payment.status == 'FAILED' %}PAYMENT FAILED{% elif conversation.payment.status == 'REFUNDED' or conversation.payment.status == 'PARTIAL_REFUND_COMPLETED' %}REFUND{% elif conversation.payment.status == 'HELD' or conversation.payment.status == 'RELEASE_PENDING' or conversation.payment.status == 'RELEASED' %}PAYMENT SECURED{% else %}PAYMENT{% endif %}</span><h2>₦{{ conversation.payment.total_amount }}</h2></div><span class="status-pill {% if conversation.payment.status == 'FAILED' or conversation.payment.status == 'CANCELLED' %}bad{% elif conversation.payment.status == 'HELD' or conversation.payment.status == 'RELEASED' %}ok{% else %}warn{% endif %}">{{ conversation.payment.status|title|cut:'_' }}</span></div>
             <div class="money-grid"><div><span>Service</span><strong>₦{{ conversation.payment.service_amount }}</strong></div><div><span>Escrow fee</span><strong>₦{{ conversation.payment.customer_fee }}</strong></div><div><span>Total</span><strong>₦{{ conversation.payment.total_amount }}</strong></div></div>
+            {% if conversation.payment.payout %}
+            <p class="addon-parent-note">Artisan payout · {{ conversation.payment.payout.payout_status|title|cut:'_' }}{% if conversation.payment.payout.transfer_reference %} · {{ conversation.payment.payout.transfer_reference }}{% endif %}</p>
+            {% endif %}
             {% if conversation.payment.verified_at %}<p class="addon-parent-note">Provider verified · <time class="workflow-local-time" datetime="{{ conversation.payment.verified_at }}" data-utc-time="{{ conversation.payment.verified_at }}">{{ conversation.payment.verified_at }}</time></p>{% elif conversation.payment.created_at %}<p class="addon-parent-note">Started · <time class="workflow-local-time" datetime="{{ conversation.payment.created_at }}" data-utc-time="{{ conversation.payment.created_at }}">{{ conversation.payment.created_at }}</time></p>{% endif %}
             <div class="workflow-actions"><a class="workflow-text-link" href="{% url 'payment-detail' payment_id=conversation.payment.id %}">Payment details</a>{% if payment_paid %}<a class="workflow-text-link receipt-link" href="{% url 'payment-receipt' payment_id=conversation.payment.id %}">View receipt</a>{% endif %}</div>
           </section>
@@ -521,38 +563,6 @@
         {% endif %}
 
         
-        {% if conversation.viewer_role == 'customer' and conversation.booking %}
-          {% if conversation.request_reference.status == 'CLOSED' or conversation.chat_locked %}
-
-          <section class="chat-action-strip completed-service-strip"
-                  aria-label="Start another service">
-
-            <div class="chat-action-strip-copy">
-              <strong>Ready to start another service?</strong>
-              <small>
-                Start a fresh request with the same artisan.
-                Your previous messages, bookings and payment records remain available.
-              </small>
-            </div>
-
-            <div class="chat-action-strip-buttons">
-              <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="start_new_service">
-
-                <button class="button button-primary button-small"
-                        type="submit"
-                        data-artisan-action>
-                  Start a new service
-                </button>
-              </form>
-            </div>
-
-          </section>
-
-          {% endif %}
-        {% endif %}
-
         {% if conversation.request_reference.status != 'CLOSED' and not conversation.chat_locked %}
         {% if 'PAY' in conversation.available_actions or 'RESEND_AGREEMENT' in conversation.available_actions or conversation.payment and conversation.payment.status == 'HELD' %}
         <section class="chat-action-strip" aria-label="Booking actions" data-artisan-reveal{% if payment_status_url and conversation.payment and conversation.payment.status == 'PAYMENT_PENDING' %} data-payment-watch="{{ payment_status_url }}"{% endif %}>
@@ -683,7 +693,7 @@
     {% if conversation.request_reference.status|upper == 'CLOSED' or conversation.chat_locked %}
 
       <section class="chat-action-strip completed-service-strip"
-               id="start-new-service"
+               id="start-new-service" data-single-archived-service-cta
                aria-label="Start another service">
 
         <div class="chat-action-strip-copy">

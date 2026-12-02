@@ -3,6 +3,9 @@ import logging
 import time
 
 from django.conf import settings
+from django.http import HttpResponse
+from django.shortcuts import redirect
+from django.urls import reverse
 
 logger = logging.getLogger("frontend.timing")
 
@@ -89,3 +92,78 @@ class StaticCacheMiddleware:
         ):
             response["Cache-Control"] = self.IMMUTABLE
         return response
+
+
+class MandatoryReviewGateMiddleware:
+    """Redirect customers to any outstanding mandatory artisan review."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        session = getattr(request, "session", None)
+        if session is None or not session.get("api_access"):
+            return self.get_response(request)
+
+        user_info = session.get("api_user") or {}
+        role = str(
+            session.get("api_role") or user_info.get("role") or ""
+        ).strip().casefold()
+        if role != "customer":
+            return self.get_response(request)
+
+        path = request.path
+        review_path = reverse("review-create")
+        logout_path = reverse("logout")
+        if (
+            path == review_path
+            or path == logout_path
+            or path == "/service-worker.js"
+            or path.startswith("/static/")
+            or path.startswith("/media/")
+        ):
+            return self.get_response(request)
+
+        # Import lazily because frontend.api imports api_tally from this module.
+        from frontend.api import APIClient, APIError
+
+        try:
+            _status, payload, _headers = APIClient(request).get(
+                "/booking/",
+                params={"review_pending": "1", "page_size": 1},
+            )
+        except APIError as exc:
+            if not session.get("api_access"):
+                return redirect("login")
+            logger.warning(
+                "mandatory_review_probe_failed status=%s path=%s",
+                exc.status_code,
+                request.path,
+            )
+            return HttpResponse(
+                "The marketplace could not verify your required review. "
+                "Please try again, or sign out.",
+                status=503,
+                content_type="text/plain; charset=utf-8",
+            )
+        except Exception:
+            logger.exception("mandatory_review_probe_unavailable path=%s", request.path)
+            return HttpResponse(
+                "The marketplace could not verify your required review. "
+                "Please try again, or sign out.",
+                status=503,
+                content_type="text/plain; charset=utf-8",
+            )
+
+        rows = (
+            payload.get("results", [])
+            if isinstance(payload, dict)
+            else payload if isinstance(payload, list) else []
+        )
+        pending = next(
+            (row for row in rows if isinstance(row, dict) and row.get("id")),
+            None,
+        )
+        if pending:
+            return redirect(f"{review_path}?booking={pending['id']}")
+        return self.get_response(request)

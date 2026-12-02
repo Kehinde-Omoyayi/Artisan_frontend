@@ -4027,6 +4027,25 @@ def _conversation_timeline(conversation, messages_list):
             }
         )
 
+    offer_history = conversation.get("offer_history")
+    active_offer_id = str(offer.get("id") or "") if offer else ""
+    if isinstance(offer_history, list):
+        for historical_offer in offer_history:
+            if not isinstance(historical_offer, dict):
+                continue
+            if str(historical_offer.get("id") or "") == active_offer_id:
+                continue
+            anchor = _parse_conversation_ts(historical_offer.get("created_at"))
+            entries.append(
+                {
+                    "kind": "offer_history",
+                    "sort": anchor,
+                    "rank": 0,
+                    "item": historical_offer,
+                    "sort_key": anchor.isoformat() if anchor else "",
+                }
+            )
+
     dispute_anchor = None
     if dispute:
         dispute_anchor = _parse_conversation_ts(dispute.get("created_at"))
@@ -4072,6 +4091,7 @@ def _conversation_timeline(conversation, messages_list):
         "booking": 0,
         "dispute_case": 1,
         "offer": 2,
+        "offer_history": 2,
         "payment": 3,
         "addon": 4,
         "journey": 5,
